@@ -6,8 +6,8 @@ BARBIE keeps a to-do list from the command line and chats with you through a fre
 ```bash
 uv venv && uv pip install -r requirements.txt   # or: python -m venv .venv && pip install -r requirements.txt
 export FRIDAY_API_KEY=...        # your model key
-export FRIDAY_MODEL=gpt-4o-mini  # any model name your provider offers
-export FRIDAY_BASE_URL=https://api.openai.com/v1   # any OpenAI-compatible service
+export FRIDAY_MODEL=llama3.2     # any model name your service offers
+export FRIDAY_URL=http://localhost:11434/v1   # Ollama (default); or any OpenAI-compatible service
 python -m friday
 ```
 
