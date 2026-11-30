@@ -1,8 +1,24 @@
 # BARBIE plan
 
-## Part 1: what BARBIE does
-A small command-line assistant that keeps a to-do list (`add`, `list`, `done`, `remove`)
-and chats about it.
+## Part 1: born and talking
+
+### The problem
+I forget small tasks and want a simple assistant in my terminal that keeps my to-do list and can talk things over with me.
+
+### Who BARBIE is for
+Me, every day, and anyone I show it to.
+
+### Three things it must do this week
+
+1. **Greet me and keep a to-do list.** It asks my name once, then understands `add <task>`, `list`, `done <number>` and `quit`.
+   - Done when: `python -m pytest` passes tests for add, list, done and an unknown command, and `python friday.py` runs.
+2. **Answer unknown commands politely and literally.** BARBIE does exactly what I say and never guesses.
+   - Done when: typing `dance` prints `I don't know the command 'dance'. Type help to see what I can do.` and the list is unchanged.
+3. **Chat with a free AI model and remember the conversation.** `chat <message>` sends the whole conversation to the model; the key comes from an environment variable.
+   - Done when: in a three-turn chat the third answer uses something I said in turn one, a failed request prints a clear message instead of crashing, and `tests/test_chat.py` passes with a fake model and no network.
+
+### Drawing
+See `diagram.svg` (part 1: me, BARBIE, the to-do list and the model). The part 2 drawing below adds the persona and the JSON check.
 
 ## Part 2: a home and a personality
 

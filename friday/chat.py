@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 
 PERSONA_PATH = Path(__file__).with_name("persona.md")
-DEFAULT_BASE_URL = "https://api.openai.com/v1"
+DEFAULT_BASE_URL = "http://localhost:11434/v1"
 POLITE_FAILURE = "Sorry, I couldn't turn that into a task. Could you say it another way?"
 
 TASK_PROMPT = (
@@ -41,21 +41,22 @@ def make_request(history):
     """Build the request body: the persona first, then the conversation so far."""
     messages = [{"role": "system", "content": load_persona()}] + list(history)
     return {
-        "model": os.environ.get("FRIDAY_MODEL", "gpt-4o-mini"),
+        "model": os.environ.get("FRIDAY_MODEL", "llama3.2"),
         "messages": messages,
     }
 
 
 def send_to_model(history):
     """Send the conversation to the model and return the reply text."""
-    key = os.environ.get("FRIDAY_API_KEY")
-    if not key:
-        raise RuntimeError("Set FRIDAY_API_KEY (and optionally FRIDAY_MODEL, FRIDAY_BASE_URL).")
-    base = os.environ.get("FRIDAY_BASE_URL", DEFAULT_BASE_URL).rstrip("/")
+    key = os.environ.get("FRIDAY_API_KEY")  # not needed for Ollama
+    base = os.environ.get("FRIDAY_URL", DEFAULT_BASE_URL).rstrip("/")
+    headers = {"Content-Type": "application/json"}
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
     request = urllib.request.Request(
         f"{base}/chat/completions",
         data=json.dumps(make_request(history)).encode("utf-8"),
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"},
+        headers=headers,
     )
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
