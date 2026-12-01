@@ -2,6 +2,8 @@
 
 from friday import chat, todo
 
+_history = []  # the conversation, kept between calls so BARBIE remembers earlier turns
+
 HELP = (
     "Commands: add <title> | list | done <n> | remove <n> | task <sentence> | help | quit\n"
     "Anything else is a chat with BARBIE."
@@ -40,7 +42,7 @@ def respond(tasks, line, history=None, send=None):
             if task:
                 todo.add_task(tasks, task["title"], task["due"])
             return text
-        history = [] if history is None else history
+        history = _history if history is None else history
         return chat.chat_reply(history, line, send)
     except ValueError as err:
         return str(err)

@@ -1,16 +1,25 @@
+# BARBIE's tests, on GitHub's computers: every push, once a day, and by hand.
 name: tests
 on:
   push:
   pull_request:
   schedule:
-    - cron: "17 6 * * *"   # daily run, so the workflow shows green on many days
+    - cron: "17 6 * * *"
+  workflow_dispatch:
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: No keys or secrets anywhere in the history
+        run: |
+          if git log -p --all | grep -E 'sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,}|gsk_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{30,}'; then
+            echo "A key-like string was found in the history"; exit 1
+          fi
       - run: pip install -r requirements.txt
       - run: python -m pytest
