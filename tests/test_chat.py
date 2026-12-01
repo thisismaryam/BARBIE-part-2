@@ -36,3 +36,23 @@ def test_respond_survives_model_outage():
         raise RuntimeError("no network")
 
     assert "can't reach my brain" in main.respond([], "hello", send=broken)
+
+
+def test_respond_remembers_across_calls_and_drops_failed_turns():
+    main._history.clear()
+    seen = []
+
+    def send(history):
+        seen.append(len(history))
+        return "ok"
+
+    main.respond([], "one", send=send)
+    main.respond([], "two", send=send)
+    assert seen == [1, 3]
+
+    def refused(history):
+        raise ConnectionRefusedError("refused")
+
+    assert "can't reach my brain" in main.respond([], "three", send=refused)
+    assert len(main._history) == 4  # the failed message was not kept
+    main._history.clear()

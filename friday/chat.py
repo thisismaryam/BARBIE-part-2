@@ -74,7 +74,11 @@ def chat_reply(history, message, send=None):
     """Add `message` to `history`, get BARBIE's reply, and add that too."""
     send = send or send_to_model
     history.append({"role": "user", "content": message})
-    reply = send(history)
+    try:
+        reply = send(history)
+    except Exception as err:  # refused connection, 429, anything: don't keep the unanswered message
+        history.pop()
+        raise RuntimeError(str(err) or type(err).__name__) from err
     history.append({"role": "assistant", "content": reply})
     return reply
 
