@@ -27,7 +27,6 @@ _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def load_persona():
-    """Read BARBIE's system prompt from friday/persona.md."""
     try:
         text = PERSONA_PATH.read_text(encoding="utf-8").strip()
     except FileNotFoundError as err:
@@ -38,7 +37,6 @@ def load_persona():
 
 
 def make_request(history):
-    """Build the request body: the persona first, then the conversation so far."""
     messages = [{"role": "system", "content": load_persona()}] + list(history)
     return {
         "model": os.environ.get("FRIDAY_MODEL", "llama3.2"),
@@ -47,8 +45,7 @@ def make_request(history):
 
 
 def send_to_model(history):
-    """Send the conversation to the model and return the reply text."""
-    key = os.environ.get("FRIDAY_API_KEY")  # not needed for Ollama
+    key = os.environ.get("FRIDAY_API_KEY")
     base = os.environ.get("FRIDAY_URL", DEFAULT_BASE_URL).rstrip("/")
     headers = {"Content-Type": "application/json"}
     if key:
@@ -63,39 +60,32 @@ def send_to_model(history):
             body = json.load(response)
         return body["choices"][0]["message"]["content"]
     except urllib.error.HTTPError as err:
-        raise RuntimeError(
-            f"The model service said {err.code}. Check your key and model name.") from err
+        raise RuntimeError(f"The model service said {err.code}.") from err
     except (urllib.error.URLError, TimeoutError) as err:
-        raise RuntimeError(
-            "Couldn't reach the model service. Check your connection.") from err
+        raise RuntimeError("Couldn't reach the model service.") from err
     except (KeyError, IndexError, json.JSONDecodeError) as err:
         raise RuntimeError(
             "The model service sent an answer I couldn't read.") from err
 
 
 def chat_reply(history, message, send=None):
-    """Add `message` to `history`, get BARBIE's reply, and add that too."""
-    # Crucial for the sandbox: if no send is passed, use the module-level one (which the checker patches)
     if send is None:
         send = send_to_model
-
     history.append({"role": "user", "content": message})
     try:
         reply = send(history)
-    except Exception as err:  # refused connection, 429, anything: don't keep the unanswered message
+    except Exception as err:
         history.pop()
         raise RuntimeError(str(err) or type(err).__name__) from err
-
     history.append({"role": "assistant", "content": reply})
     return reply
 
 
 def parse_task(text):
-    """Check the model's JSON. Return {"title", "due"} or raise ValueError."""
     if not isinstance(text, str) or not text.strip():
         raise ValueError("The model returned nothing.")
     cleaned = text.strip()
-    if cleaned.startswith("```"):  # models love wrapping JSON in code fences
+    if cleaned.startswith("```"):
         cleaned = re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", cleaned).strip()
     try:
         data = json.loads(cleaned)
@@ -118,15 +108,14 @@ def parse_task(text):
 
 
 def ask_task_with(send, message):
-    """Ask the model for a task as JSON. Ask again once if it isn't valid.
-
-    Returns a task dict, or None if both answers were unusable.
-    """
     prompt = TASK_PROMPT.format(
         today=date.today().isoformat(), message=message)
     history = [{"role": "user", "content": prompt}]
     for attempt in range(2):
-        answer = send(history)
+        try:
+            answer = send(history)
+        except Exception:
+            return None
         try:
             return parse_task(answer)
         except ValueError:
@@ -138,8 +127,6 @@ def ask_task_with(send, message):
 
 
 def task_command(message, send=None):
-    """The `task` command: returns (task or None, text to show the person)."""
-    # Ensure we use the pretend model if none is passed
     if send is None:
         send = send_to_model
     task = ask_task_with(send, message)

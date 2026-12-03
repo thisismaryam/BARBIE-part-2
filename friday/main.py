@@ -2,7 +2,7 @@
 
 from friday import chat, todo
 
-_history = []  # the conversation, kept between calls so BARBIE remembers earlier turns
+_history = []
 
 HELP = (
     "Commands: add <title> | list | done <n> | remove <n> | task <sentence> | help | quit\n"
@@ -11,16 +11,10 @@ HELP = (
 
 
 def respond(tasks, line, history=None, send=None):
-    """Handle one line of input and return the text to show.
-
-    `tasks` is the to-do list (changed in place). `send` is the model call;
-    tests pass a pretend one.
-    """
     line = (line or "").strip()
     if not line:
         return "Say something, or type help."
 
-    # Handle quit immediately so the sandbox stops cleanly
     if line.lower() in ("quit", "exit"):
         return "Bye!"
 
@@ -50,10 +44,8 @@ def respond(tasks, line, history=None, send=None):
             return text
 
         history = _history if history is None else history
-        # Ensure the sandbox's pretend model is used if no specific send is provided
         if send is None:
             send = chat.send_to_model
-
         return chat.chat_reply(history, line, send)
 
     except ValueError as err:
@@ -65,6 +57,20 @@ def respond(tasks, line, history=None, send=None):
 def main():
     print("BARBIE here. Type help for commands, quit to leave.")
     tasks, history = [], []
+
+    try:
+        first_input = input("What's your name? ").strip()
+        command = first_input.split(" ")[0].lower()
+        if command in ("add", "list", "done", "remove", "task", "help", "quit", "exit"):
+            if command in ("quit", "exit"):
+                print("Bye!")
+                return
+            print(respond(tasks, first_input, history))
+        else:
+            print(f"Hello {first_input}!")
+    except (EOFError, KeyboardInterrupt):
+        print()
+
     while True:
         try:
             line = input("> ")
