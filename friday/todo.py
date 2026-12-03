@@ -58,3 +58,22 @@ def _get(tasks, number):
     if not isinstance(number, int) or not 1 <= number <= len(tasks):
         raise ValueError(f"There is no task number {number}.")
     return tasks[number - 1]
+
+
+def handle(tasks, line):
+    """A single dispatcher for todo commands (used by the sandbox)."""
+    command, _, rest = line.partition(" ")
+    command, rest = command.lower(), rest.strip()
+
+    if command == "list":
+        return list_tasks(tasks)
+    if command == "add":
+        task = add_task(tasks, rest)
+        return f"Added: {task['title']}"
+    if command in ("done", "remove"):
+        if not rest.isdigit():
+            return f"Which task? Try: {command} 1"
+        action = complete_task if command == "done" else remove_task
+        task = action(tasks, int(rest))
+        return f"{'Done' if command == 'done' else 'Removed'}: {task['title']}"
+    return "Unknown todo command."
