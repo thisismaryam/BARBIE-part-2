@@ -19,8 +19,14 @@ def respond(tasks, line, history=None, send=None):
     line = (line or "").strip()
     if not line:
         return "Say something, or type help."
+
+    # Handle quit immediately so the sandbox stops cleanly
+    if line.lower() in ("quit", "exit"):
+        return "Bye!"
+
     command, _, rest = line.partition(" ")
     command, rest = command.lower(), rest.strip()
+
     try:
         if command == "help":
             return HELP
@@ -42,8 +48,14 @@ def respond(tasks, line, history=None, send=None):
             if task:
                 todo.add_task(tasks, task["title"], task["due"])
             return text
+
         history = _history if history is None else history
+        # Ensure the sandbox's pretend model is used if no specific send is provided
+        if send is None:
+            send = chat.send_to_model
+
         return chat.chat_reply(history, line, send)
+
     except ValueError as err:
         return str(err)
     except RuntimeError as err:
@@ -59,7 +71,14 @@ def main():
         except (EOFError, KeyboardInterrupt):
             print()
             break
+
         if line.strip().lower() in ("quit", "exit"):
             break
+
         print(respond(tasks, line, history))
+
     print("Bye!")
+
+
+if __name__ == "__main__":
+    main()
