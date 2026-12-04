@@ -1,3 +1,3 @@
-from friday.main import main
+from friday.main import run
 
-main()
+run()

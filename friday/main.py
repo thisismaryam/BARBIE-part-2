@@ -1,90 +1,37 @@
-"""Starting BARBIE: read a line, answer it, repeat."""
-
-from friday import chat, todo
-
-_history = []
-
-HELP = (
-    "Commands: add <title> | list | done <n> | remove <n> | task <sentence> | help | quit\n"
-    "Anything else is a chat with BARBIE."
-)
+"""BARBIE's front door: the input loop, and respond(), which sends each line to the right module."""
+from friday.chat import ask, ask_task
+from friday.todo import handle
 
 
-def respond(tasks, line, history=None, send=None):
-    line = (line or "").strip()
-    if not line:
-        return "Say something, or type help."
+def respond(tasks, line):
+    """BARBIE's reply to one line. Returns None for quit."""
+    parts = line.strip().split(maxsplit=1)
+    command = parts[0] if parts else ""
+    rest = parts[1] if len(parts) > 1 else ""
 
-    if line.lower() in ("quit", "exit"):
-        return "Bye!"
+    if command == "chat":
+        return ask(rest)
+    if command == "task":
+        found = ask_task(rest)
+        if found is None:
+            return "Sorry, I couldn't make a task from that. You can use: add <task>"
+        tasks.append(found["title"])
+        due = f" (due {found['due']})" if found["due"] else ""
+        return f"Added: {found['title']}{due}"
+    return handle(tasks, line)
 
-    command, _, rest = line.partition(" ")
-    command, rest = command.lower(), rest.strip()
 
+def run():
     try:
-        if command == "help":
-            return HELP
-        if command == "list":
-            return todo.list_tasks(tasks)
-        if command == "add":
-            task = todo.add_task(tasks, rest)
-            return f"Added: {task['title']}"
-        if command in ("done", "remove"):
-            if not rest.isdigit():
-                return f"Which task? Try: {command} 1"
-            action = todo.complete_task if command == "done" else todo.remove_task
-            task = action(tasks, int(rest))
-            return f"{'Done' if command == 'done' else 'Removed'}: {task['title']}"
-        if command == "task":
-            if not rest:
-                return "Tell me the task, e.g. task call mum on Tuesday"
-            task, text = chat.task_command(rest, send)
-            if task:
-                todo.add_task(tasks, task["title"], task["due"])
-            return text
-
-        history = _history if history is None else history
-        if send is None:
-            send = chat.send_to_model
-        return chat.chat_reply(history, line, send)
-
-    except ValueError as err:
-        return str(err)
-    except RuntimeError as err:
-        return f"Sorry, I can't reach my brain right now. ({err})"
-
-
-def main():
-    print("BARBIE here. Type help for commands, quit to leave.")
-    tasks, history = [], []
-
-    try:
-        first_input = input("What's your name? ").strip()
-        command = first_input.split(" ")[0].lower()
-        if command in ("add", "list", "done", "remove", "task", "help", "quit", "exit"):
-            if command in ("quit", "exit"):
-                print("Bye!")
-                return
-            print(respond(tasks, first_input, history))
-        else:
-            print(f"Hello {first_input}!")
+        name = input("What's your name? ").strip() or "friend"
+        print(f"Hello, {name}! Commands: add, list, done, chat, task, quit.")
+        tasks = []
+        while True:
+            reply = respond(tasks, input("> "))
+            if reply is None:
+                break
+            if reply:
+                print(reply)
     except (EOFError, KeyboardInterrupt):
         print()
-
-    while True:
-        try:
-            line = input("> ")
-        except (EOFError, KeyboardInterrupt):
-            print()
-            break
-
-        if line.strip().lower() in ("quit", "exit"):
-            break
-
-        print(respond(tasks, line, history))
-
-    print("Bye!")
-
-
-if __name__ == "__main__":
-    main()
+    print("Goodbye.")

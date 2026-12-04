@@ -1,51 +1,40 @@
-import pytest
+"""FRIDAY's to-do tests, for the package. Run them from the folder above friday/:
 
-from friday import todo
+    python -m pytest
+
+They are part 1's tests, now reading handle() from friday/todo.py. They fail until TODO 3 is done:
+copy your part 1 handle() into friday/todo.py.
+"""
+from friday.todo import handle
 
 
-def test_add_and_list():
+def reply_to(tasks, line):
+    reply = handle(tasks, line)
+    assert isinstance(reply, str), f"handle() should return FRIDAY's reply as text, but it returned {reply!r}."
+    return reply
+
+
+def test_add_puts_the_task_on_the_list():
     tasks = []
-    todo.add_task(tasks, "  buy milk ", "2026-12-01")
-    assert tasks == [{"title": "buy milk", "due": "2026-12-01", "done": False}]
-    assert todo.list_tasks(tasks) == "1. [ ] buy milk (due 2026-12-01)"
+    reply = reply_to(tasks, "add buy milk")
+    assert tasks == ["buy milk"], f"TODO 3 in friday/todo.py: after 'add buy milk' the list should be ['buy milk'], but it is {tasks}."
+    assert "buy milk" in reply, f"TODO 3: the reply to add should name the task, but it was {reply!r}."
 
 
-def test_empty_list_message():
-    assert todo.list_tasks([]) == "No tasks yet."
+def test_list_numbers_every_task_from_1():
+    tasks = ["buy milk", "call mum"]
+    reply = reply_to(tasks, "list")
+    assert "1. buy milk" in reply and "2. call mum" in reply, f"TODO 3 in friday/todo.py: list should show '1. buy milk' and '2. call mum', but it showed {reply!r}."
 
 
-def test_empty_title_rejected():
-    with pytest.raises(ValueError):
-        todo.add_task([], "   ")
+def test_done_takes_that_task_off_the_list():
+    tasks = ["buy milk", "call mum"]
+    reply_to(tasks, "done 1")
+    assert tasks == ["call mum"], f"TODO 3 in friday/todo.py: after 'done 1' only 'call mum' should be left, but the list is {tasks}."
 
 
-def test_complete_and_remove():
-    tasks = []
-    todo.add_task(tasks, "a")
-    todo.add_task(tasks, "b")
-    todo.complete_task(tasks, 1)
-    assert "1. [x] a" in todo.list_tasks(tasks)
-    assert todo.remove_task(tasks, 2)["title"] == "b"
-    assert len(tasks) == 1
-
-
-@pytest.mark.parametrize("number", [0, 3, -1, "1"])
-def test_bad_numbers(number):
-    tasks = [{"title": "a", "due": None, "done": False}]
-    with pytest.raises(ValueError):
-        todo.complete_task(tasks, number)
-
-
-def test_save_and_load(tmp_path):
-    path = tmp_path / "tasks.json"
-    assert todo.load_tasks(path) == []
-    tasks = [{"title": "a", "due": None, "done": False}]
-    todo.save_tasks(tasks, path)
-    assert todo.load_tasks(path) == tasks
-
-
-def test_load_broken_file(tmp_path):
-    path = tmp_path / "tasks.json"
-    path.write_text("{oops")
-    with pytest.raises(ValueError):
-        todo.load_tasks(path)
+def test_unknown_command_gets_a_literal_answer():
+    tasks = ["buy milk"]
+    reply = reply_to(tasks, "dance")
+    assert "dance" in reply, f"TODO 3 in friday/todo.py: the reply to an unknown command should repeat it (dance), but it was {reply!r}."
+    assert tasks == ["buy milk"], f"TODO 3: an unknown command should leave the list alone, but the list is {tasks}."

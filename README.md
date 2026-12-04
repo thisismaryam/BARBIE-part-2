@@ -3,17 +3,18 @@
 BARBIE keeps a to-do list from the command line and chats with you through a free AI model.
 
 ## Run it
-```bash
-uv venv && uv pip install -r requirements.txt   # or: python -m venv .venv && pip install -r requirements.txt
-export FRIDAY_API_KEY=...        # your model key
-export FRIDAY_MODEL=llama3.2     # any model name your service offers
-export FRIDAY_URL=http://localhost:11434/v1   # Ollama (default); or any OpenAI-compatible service
+You need Python 3.12 or newer. Create a free key at https://console.groq.com/keys, then in PowerShell:
+```powershell
+$env:FRIDAY_URL = "https://api.groq.com/openai/v1/chat/completions"
+$env:FRIDAY_MODEL = "openai/gpt-oss-120b"
+$env:FRIDAY_API_KEY = "paste-your-key-here"
 python -m friday
 ```
+On Mac or Linux use `export NAME="value"` instead. Never put your key in a file in this repo.
 
-Commands: `add <title>`, `list`, `done <n>`, `remove <n>`, `task <sentence>` (the model turns it into
-validated JSON, e.g. `task dentist next Tuesday`), `help`, `quit`. Anything else is chat.
-Without a key, to-do commands still work; chat says it can't reach its brain.
+Commands: `add <task>`, `list`, `done <number>`, `chat <message>`,
+`task <sentence>` (the model turns it into checked JSON), `quit`.
+The to-do commands work without a key.
 
 ## Layout
 | File | Job |
@@ -27,9 +28,10 @@ Without a key, to-do commands still work; chat says it can't reach its brain.
 
 ## Tests
 ```bash
+python -m pip install -r requirements.txt
 python -m pytest
 ```
 The workflow in `.github/workflows/tests.yml` runs them on every push and once a day.
 
 ## Season 2 ideas
-Save the list between runs (`load_tasks`/`save_tasks` already exist), reminders, and streaming replies.
+Save the list between runs, reminders, and streaming replies.
